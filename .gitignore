@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+backend/.env
+backend/uploads/resumes/*
+!backend/uploads/resumes/.gitkeep
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.env
