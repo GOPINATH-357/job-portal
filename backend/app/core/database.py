@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import settings
@@ -31,3 +31,24 @@ def get_db():
         yield db
     finally:
         db.close()
+
+def add_missing_columns(bind=None) -> None:
+    """Add columns that exist in the models but not yet in the MySQL tables."""
+    bind = bind or engine
+    inspector = inspect(bind)
+    with bind.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            existing = {c["name"] for c in inspector.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in existing:
+                    continue
+                col_type = col.type.compile(dialect=bind.dialect)
+                default = ""
+                arg = getattr(col.server_default, "arg", None)
+                if isinstance(arg, str):
+                    default = f" DEFAULT '{arg}'"
+                elif hasattr(arg, "text"):
+                    default = f" DEFAULT {arg.text}"
+                conn.execute(text(f"ALTER TABLE `{table.name}` ADD COLUMN `{col.name}` {col_type} NULL{default}"))

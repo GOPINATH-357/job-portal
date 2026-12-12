@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, Briefcase, CalendarClock, CalendarDays, CheckCircle2, FileText,
-  GraduationCap, Gift, MapPin, Pencil, Users, Wallet,
+  GraduationCap, Gift, MapPin, Pencil, Send, Users, Wallet,
 } from "lucide-react";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -46,10 +46,18 @@ export default function JobDetail() {
     }
   };
 
+  const goToApply = () => {
+    const box = document.getElementById("apply");
+    box?.scrollIntoView({ behavior: "smooth", block: "center" });
+    box?.querySelector("textarea, button, a")?.focus({ preventScroll: true });
+  };
+
   if (error) return <div className="container page"><div className="alert alert-error">{error}</div></div>;
   if (!job) return <Spinner full />;
 
   const deadline = deadlineInfo(job.application_deadline);
+  const isExpired = job.is_expired ?? deadline?.label === "Applications closed";
+  const accepting = job.accepting_applications ?? (job.is_active !== false && !isExpired);
   const responsibilities = lines(job.responsibilities);
   const requirements = lines(job.requirements);
   const benefits = lines(job.benefits);
@@ -62,13 +70,30 @@ export default function JobDetail() {
         <article className="panel detail-main">
           <div className="detail-head">
             <CompanyMark name={job.company.name} size="lg" />
-            <div>
+            <div className="detail-head-text">
               <h1>{job.title}</h1>
               <div className="detail-title-meta">
                 <Link to={`/companies/${job.company.id}`} className="link">{job.company.name}</Link>
                 {job.department && <span className="muted">{job.department}</span>}
               </div>
             </div>
+            {!isRecruiter && (
+              job.has_applied ? (
+                <Link to="/candidate/applications" className="btn btn-ghost btn-lg detail-cta">
+                  <CheckCircle2 size={18} /> Applied, track it
+                </Link>
+              ) : !accepting ? (
+                <button className="btn btn-ghost btn-lg detail-cta" disabled>Applications closed</button>
+              ) : !user ? (
+                <Link to="/login" state={{ from: `/jobs/${job.id}` }} className="btn btn-primary btn-lg detail-cta">
+                  <Send size={18} /> Apply now
+                </Link>
+              ) : (
+                <button className="btn btn-primary btn-lg detail-cta" onClick={goToApply}>
+                  <Send size={18} /> Apply now
+                </button>
+              )
+            )}
           </div>
 
           <dl className="facts">
@@ -118,18 +143,18 @@ export default function JobDetail() {
         </article>
 
         <aside className="detail-side">
-          <div className="panel apply-box">
-            {deadline && !job.has_applied && job.accepting_applications && (
+          <div className="panel apply-box" id="apply">
+            {deadline && !job.has_applied && accepting && (
               <div className={`deadline-note badge-${deadline.tone}`}>
                 <CalendarClock size={16} /> {deadline.urgent ? `${deadline.label} (${deadline.date})` : deadline.label}
               </div>
             )}
 
-            {!job.accepting_applications && !job.has_applied ? (
+            {!accepting && !job.has_applied ? (
               <>
                 <h2>Applications closed</h2>
                 <p className="muted">
-                  {job.is_expired
+                  {isExpired
                     ? `The deadline for this role was ${deadline.date}.`
                     : "The employer is no longer accepting applications for this role."}
                 </p>

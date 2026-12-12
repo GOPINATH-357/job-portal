@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Briefcase, Building2, FileText, Home, LayoutDashboard, LogIn, LogOut, Menu, Moon, Sun, UserRound, X,
@@ -19,6 +19,8 @@ export default function Navbar() {
   const { user, isCandidate, isRecruiter, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [theme, toggleTheme] = useTheme();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const cancelRef = useRef(null);
   const navigate = useNavigate();
 
   const links = isRecruiter
@@ -40,9 +42,18 @@ export default function Navbar() {
       ];
 
   const handleLogout = () => {
+    setConfirmOpen(false);
     logout();
     navigate("/");
   };
+
+  useEffect(() => {
+    if (!confirmOpen) return undefined;
+    cancelRef.current?.focus();
+    const onKey = (e) => e.key === "Escape" && setConfirmOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmOpen]);
 
   return (
     <header className="nav">
@@ -71,7 +82,7 @@ export default function Navbar() {
                 <span className="avatar sm">{initials(user.full_name)}</span>
                 <span className="nav-user-name">{user.full_name}<small>{isRecruiter ? "Recruiter" : "Candidate"}</small></span>
               </span>
-              <button className="nav-square" onClick={handleLogout} aria-label="Sign out" title="Sign out">
+              <button className="nav-square" onClick={() => setConfirmOpen(true)} aria-label="Sign out" title="Sign out">
                 <LogOut size={18} />
               </button>
             </>
@@ -86,6 +97,21 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      {confirmOpen && (
+        <div className="modal-backdrop" onClick={() => setConfirmOpen(false)}>
+          <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="signout-title"
+            onClick={(e) => e.stopPropagation()}>
+            <span className="modal-icon"><LogOut size={22} /></span>
+            <h2 id="signout-title">Sign out of Hirebase?</h2>
+            <p className="muted">You will need to sign in again to apply for jobs or manage your postings.</p>
+            <div className="modal-actions">
+              <button ref={cancelRef} className="btn btn-ghost" onClick={() => setConfirmOpen(false)}>Stay signed in</button>
+              <button className="btn btn-primary" onClick={handleLogout}>Yes, sign out</button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

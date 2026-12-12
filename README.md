@@ -102,6 +102,8 @@ users ─┬─< candidate_profiles (1:1)
 
 ## Run locally
 
+**Windows shortcut:** double-click `setup.bat` once (installs everything, creates `.env`, loads demo data), then `start.bat` to launch backend + frontend and open the browser. `stop.bat` shuts both down. The manual steps are below.
+
 ### Prerequisites
 - Python 3.10+
 - Node.js 18+

@@ -590,3 +590,21 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.015em; }
   .frame-badge.top { right: -8px; } .frame-badge.bottom { left: -8px; }
   .nav-actions .btn-ghost { display: none; }
 }
+
+/* Apply call-to-action */
+.detail-head { flex-wrap: wrap; }
+.detail-head-text { flex: 1; min-width: 220px; }
+.detail-cta { margin-left: auto; white-space: nowrap; }
+.detail-cta:disabled { opacity: .6; cursor: not-allowed; }
+.card-apply { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 7px 16px; border-radius: var(--r-md); background: var(--primary); color: #fff; font-weight: 700; font-size: 13px; }
+.job-card:hover .card-apply { background: var(--primary-ink); }
+
+/* Confirmation modal */
+.modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(5, 12, 31, .55); backdrop-filter: blur(3px); animation: modal-fade .15s ease-out; }
+.modal { width: 100%; max-width: 420px; padding: 28px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); text-align: center; animation: modal-pop .18s ease-out; }
+.modal-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: 14px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+.modal h2 { font-size: 22px; margin-bottom: 8px; }
+.modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+.modal-actions .btn { flex: 1; }
+@keyframes modal-fade { from { opacity: 0; } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }

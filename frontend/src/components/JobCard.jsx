@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Briefcase, CalendarClock, Clock, MapPin, Wallet } from "lucide-react";
+import { Briefcase, CalendarClock, Clock, MapPin, Send, Wallet } from "lucide-react";
 import CompanyMark from "./CompanyMark";
 import { EMPLOYMENT_TYPES, WORK_MODES, deadlineInfo, formatExperience, formatSalary, timeAgo } from "../utils/format";
 
@@ -32,6 +32,7 @@ export default function JobCard({ job, highlight = [] }) {
               <span key={s} className={`chip ${hl.some((h) => s.toLowerCase().includes(h)) ? "chip-match" : ""}`}>{s}</span>
             ))}
           </div>
+          <span className="card-apply"><Send size={14} /> {job.is_active === false || job.has_applied ? "View job" : "Apply now"}</span>
           {deadline && (
             <span className={`job-deadline ${deadline.urgent ? `badge badge-${deadline.tone}` : ""}`}>
               <CalendarClock size={14} /> {deadline.label}
