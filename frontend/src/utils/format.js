@@ -68,3 +68,41 @@ export function formatDate(iso) {
 
 export const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+
+export const EDUCATION_SUGGESTIONS = [
+  "Any graduate",
+  "B.E./B.Tech in Computer Science or related",
+  "B.E./B.Tech or MCA",
+  "B.Sc./BCA",
+  "Master's degree",
+  "Diploma",
+  "12th pass",
+];
+
+/** Split a multi-line text field into clean list items. */
+export const lines = (text) => (text || "").split("\n").map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+
+/** Parse a "YYYY-MM-DD" date as a local calendar day. */
+const parseDay = (d) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y, m - 1, day);
+};
+
+export function deadlineInfo(deadline) {
+  if (!deadline) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const end = parseDay(deadline);
+  const days = Math.round((end - today) / 86400000);
+  const date = end.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  if (days < 0) return { date, label: "Applications closed", tone: "red", urgent: true };
+  if (days === 0) return { date, label: "Closes today", tone: "red", urgent: true };
+  if (days <= 7) return { date, label: `Closes in ${days} ${days === 1 ? "day" : "days"}`, tone: "amber", urgent: true };
+  return { date, label: `Apply by ${date}`, tone: "grey", urgent: false };
+}
+
+/** Today's date as "YYYY-MM-DD" for <input type="date" min>. */
+export function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}

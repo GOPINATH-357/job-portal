@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Briefcase, CalendarDays, FileText, Wallet, MapPin, Pencil, Users } from "lucide-react";
+import {
+  ArrowLeft, Briefcase, CalendarClock, CalendarDays, CheckCircle2, FileText,
+  GraduationCap, Gift, MapPin, Pencil, Users, Wallet,
+} from "lucide-react";
 import api, { errorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import CompanyMark from "../components/CompanyMark";
 import Spinner from "../components/Spinner";
 import StatusBadge from "../components/StatusBadge";
-import { EMPLOYMENT_TYPES, WORK_MODES, formatDate, formatExperience, formatSalary } from "../utils/format";
+import {
+  EMPLOYMENT_TYPES, WORK_MODES, deadlineInfo, formatDate, formatExperience, formatSalary, lines,
+} from "../utils/format";
 
 export default function JobDetail() {
   const { id } = useParams();
@@ -44,6 +49,11 @@ export default function JobDetail() {
   if (error) return <div className="container page"><div className="alert alert-error">{error}</div></div>;
   if (!job) return <Spinner full />;
 
+  const deadline = deadlineInfo(job.application_deadline);
+  const responsibilities = lines(job.responsibilities);
+  const requirements = lines(job.requirements);
+  const benefits = lines(job.benefits);
+
   return (
     <div className="container page">
       <button className="back-link" onClick={() => navigate(-1)}><ArrowLeft size={16} /> Back</button>
@@ -54,7 +64,10 @@ export default function JobDetail() {
             <CompanyMark name={job.company.name} size="lg" />
             <div>
               <h1>{job.title}</h1>
-              <Link to={`/companies/${job.company.id}`} className="link">{job.company.name}</Link>
+              <div className="detail-title-meta">
+                <Link to={`/companies/${job.company.id}`} className="link">{job.company.name}</Link>
+                {job.department && <span className="muted">{job.department}</span>}
+              </div>
             </div>
           </div>
 
@@ -63,8 +76,10 @@ export default function JobDetail() {
             <div><dt><Briefcase size={16} /> Type</dt><dd>{EMPLOYMENT_TYPES[job.employment_type]}</dd></div>
             <div><dt><Wallet size={16} /> Salary</dt><dd>{formatSalary(job.salary_min, job.salary_max, job.salary_currency)}</dd></div>
             <div><dt><Users size={16} /> Experience</dt><dd>{formatExperience(job.experience_min, job.experience_max)}</dd></div>
-            <div><dt><CalendarDays size={16} /> Posted</dt><dd>{formatDate(job.created_at)}</dd></div>
+            <div><dt><GraduationCap size={16} /> Education</dt><dd>{job.education || "Not specified"}</dd></div>
             <div><dt><Users size={16} /> Openings</dt><dd>{job.openings}</dd></div>
+            <div><dt><CalendarDays size={16} /> Posted</dt><dd>{formatDate(job.created_at)}</dd></div>
+            <div><dt><CalendarClock size={16} /> Apply by</dt><dd>{deadline ? deadline.date : "Open until filled"}</dd></div>
           </dl>
 
           <h2 className="h-sub">Skills</h2>
@@ -73,22 +88,52 @@ export default function JobDetail() {
           <h2 className="h-sub">About the role</h2>
           <p className="prose">{job.description}</p>
 
-          {job.responsibilities && (
+          {responsibilities.length > 0 && (
             <>
               <h2 className="h-sub">What you'll do</h2>
-              <ul className="bullets">
-                {job.responsibilities.split("\n").filter(Boolean).map((r, i) => <li key={i}>{r}</li>)}
-              </ul>
+              <ul className="bullets">{responsibilities.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </>
+          )}
+
+          {(requirements.length > 0 || benefits.length > 0) && (
+            <div className="detail-section-grid">
+              {requirements.length > 0 && (
+                <section>
+                  <h2 className="h-sub">What we're looking for</h2>
+                  <ul className="check-list">
+                    {requirements.map((r, i) => <li key={i}><CheckCircle2 size={16} /> {r}</li>)}
+                  </ul>
+                </section>
+              )}
+              {benefits.length > 0 && (
+                <section>
+                  <h2 className="h-sub">Benefits</h2>
+                  <ul className="check-list benefit-list">
+                    {benefits.map((b, i) => <li key={i}><Gift size={16} /> {b}</li>)}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
         </article>
 
         <aside className="detail-side">
           <div className="panel apply-box">
-            {!job.is_active && !job.has_applied ? (
+            {deadline && !job.has_applied && job.accepting_applications && (
+              <div className={`deadline-note badge-${deadline.tone}`}>
+                <CalendarClock size={16} /> {deadline.urgent ? `${deadline.label} (${deadline.date})` : deadline.label}
+              </div>
+            )}
+
+            {!job.accepting_applications && !job.has_applied ? (
               <>
                 <h2>Applications closed</h2>
-                <p className="muted">The employer is no longer accepting applications for this role.</p>
+                <p className="muted">
+                  {job.is_expired
+                    ? `The deadline for this role was ${deadline.date}.`
+                    : "The employer is no longer accepting applications for this role."}
+                </p>
+                <Link to="/jobs" className="btn btn-ghost btn-block">Find similar jobs</Link>
               </>
             ) : job.has_applied ? (
               <>
@@ -102,7 +147,7 @@ export default function JobDetail() {
                 <h2>Interested?</h2>
                 <p className="muted">Sign in as a candidate to apply with your resume.</p>
                 <Link to="/login" state={{ from: `/jobs/${job.id}` }} className="btn btn-primary btn-block">Sign in to apply</Link>
-                <Link to="/register?role=CANDIDATE" className="btn btn-ghost btn-block">Create an account</Link>
+                <Link to="/register?role=CANDIDATE" className="btn btn-ghost btn-block">Sign up</Link>
               </>
             ) : isRecruiter ? (
               <>

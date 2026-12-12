@@ -5,16 +5,19 @@ import api, { errorMessage } from "../../api/client";
 import { useToast } from "../../context/ToastContext";
 import SkillInput from "../../components/SkillInput";
 import Spinner from "../../components/Spinner";
-import { EMPLOYMENT_TYPES, WORK_MODES } from "../../utils/format";
+import { EDUCATION_SUGGESTIONS, EMPLOYMENT_TYPES, WORK_MODES, todayISO } from "../../utils/format";
 
 const EMPTY = {
-  title: "", description: "", responsibilities: "", skills: [], location: "",
+  title: "", department: "", description: "", responsibilities: "", requirements: "", benefits: "",
+  skills: [], education: "", location: "",
   employment_type: "FULL_TIME", work_mode: "ONSITE",
   salary_min: "", salary_max: "", salary_currency: "INR",
-  experience_min: 0, experience_max: "", openings: 1, is_active: true,
+  experience_min: 0, experience_max: "", openings: 1,
+  application_deadline: "", is_active: true,
 };
 
 const num = (v) => (v === "" || v == null ? null : Number(v));
+const textOrNull = (v) => (v && v.trim() ? v.trim() : null);
 
 export default function JobForm() {
   const { id } = useParams();
@@ -30,9 +33,17 @@ export default function JobForm() {
     api.get(`/jobs/${id}`).then((r) => {
       const j = r.data;
       setForm({
-        ...EMPTY, ...j,
+        ...EMPTY,
+        ...j,
+        department: j.department || "",
         responsibilities: j.responsibilities || "",
-        salary_min: j.salary_min ?? "", salary_max: j.salary_max ?? "", experience_max: j.experience_max ?? "",
+        requirements: j.requirements || "",
+        benefits: j.benefits || "",
+        education: j.education || "",
+        salary_min: j.salary_min ?? "",
+        salary_max: j.salary_max ?? "",
+        experience_max: j.experience_max ?? "",
+        application_deadline: j.application_deadline || "",
       });
     }).catch((e) => setError(errorMessage(e)));
   }, [id, editing]);
@@ -45,11 +56,25 @@ export default function JobForm() {
     if (!form.skills.length) return setError("Add at least one skill so candidates can find this job.");
     setSaving(true);
     const payload = {
-      title: form.title, description: form.description, responsibilities: form.responsibilities || null,
-      skills: form.skills, location: form.location, employment_type: form.employment_type, work_mode: form.work_mode,
-      salary_min: num(form.salary_min), salary_max: num(form.salary_max), salary_currency: form.salary_currency,
-      experience_min: Number(form.experience_min) || 0, experience_max: num(form.experience_max),
-      openings: Number(form.openings) || 1, is_active: form.is_active,
+      title: form.title.trim(),
+      department: textOrNull(form.department),
+      description: form.description,
+      responsibilities: textOrNull(form.responsibilities),
+      requirements: textOrNull(form.requirements),
+      benefits: textOrNull(form.benefits),
+      skills: form.skills,
+      education: textOrNull(form.education),
+      location: form.location.trim(),
+      employment_type: form.employment_type,
+      work_mode: form.work_mode,
+      salary_min: num(form.salary_min),
+      salary_max: num(form.salary_max),
+      salary_currency: form.salary_currency,
+      experience_min: Number(form.experience_min) || 0,
+      experience_max: num(form.experience_max),
+      openings: Number(form.openings) || 1,
+      application_deadline: form.application_deadline || null,
+      is_active: form.is_active,
     };
     try {
       if (editing) await api.put(`/jobs/${id}`, payload);
@@ -75,9 +100,14 @@ export default function JobForm() {
       <form onSubmit={submit}>
         <section className="panel">
           <h2 className="panel-title">The role</h2>
-          <label className="field"><span>Job title</span>
-            <input required minLength={3} value={form.title} onChange={set("title")} placeholder="e.g. Senior Python Developer" />
-          </label>
+          <div className="grid-2">
+            <label className="field"><span>Job title</span>
+              <input required minLength={3} value={form.title} onChange={set("title")} placeholder="e.g. Senior Python Developer" />
+            </label>
+            <label className="field"><span>Department <em>(optional)</em></span>
+              <input value={form.department} onChange={set("department")} placeholder="e.g. Engineering" maxLength={120} />
+            </label>
+          </div>
           <div className="field"><label htmlFor="job-skills">Required skills</label>
             <SkillInput id="job-skills" value={form.skills} onChange={(skills) => setForm({ ...form, skills })} />
             <small className="hint">Candidates search by these, so list the main ones.</small>
@@ -87,7 +117,28 @@ export default function JobForm() {
               placeholder="What the team does and what this person will own" />
           </label>
           <label className="field"><span>Responsibilities <em>(one per line, optional)</em></span>
-            <textarea rows={4} value={form.responsibilities} onChange={set("responsibilities")} />
+            <textarea rows={4} value={form.responsibilities} onChange={set("responsibilities")}
+              placeholder={"Build REST APIs\nReview pull requests"} />
+          </label>
+        </section>
+
+        <section className="panel">
+          <h2 className="panel-title">Candidate requirements</h2>
+          <p className="form-section-hint">Shown on the job page as a checklist, so candidates can judge their fit.</p>
+          <label className="field"><span>Education</span>
+            <input list="education-options" value={form.education} onChange={set("education")}
+              placeholder="e.g. B.E./B.Tech in Computer Science" maxLength={160} />
+            <datalist id="education-options">
+              {EDUCATION_SUGGESTIONS.map((e) => <option key={e} value={e} />)}
+            </datalist>
+          </label>
+          <label className="field"><span>Requirements <em>(one per line)</em></span>
+            <textarea rows={4} value={form.requirements} onChange={set("requirements")}
+              placeholder={"3+ years with Python\nGood communication in English"} />
+          </label>
+          <label className="field"><span>Benefits <em>(one per line)</em></span>
+            <textarea rows={4} value={form.benefits} onChange={set("benefits")}
+              placeholder={"Health insurance\nHybrid work\nAnnual bonus"} />
           </label>
         </section>
 
@@ -125,15 +176,25 @@ export default function JobForm() {
               </select>
             </label>
           </div>
-          <div className="grid-3">
+          <div className="grid-2">
             <label className="field"><span>Minimum experience (years)</span>
               <input type="number" min={0} max={50} value={form.experience_min} onChange={set("experience_min")} />
             </label>
             <label className="field"><span>Maximum experience <em>(optional)</em></span>
               <input type="number" min={0} max={50} value={form.experience_max} onChange={set("experience_max")} />
             </label>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2 className="panel-title">Hiring</h2>
+          <div className="grid-2">
             <label className="field"><span>Openings</span>
               <input type="number" min={1} value={form.openings} onChange={set("openings")} />
+            </label>
+            <label className="field"><span>Application deadline <em>(optional)</em></span>
+              <input type="date" min={todayISO()} value={form.application_deadline} onChange={set("application_deadline")} />
+              <small className="hint">After this date the job is hidden from search and stops taking applications.</small>
             </label>
           </div>
           <label className="check">

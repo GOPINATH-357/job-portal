@@ -3,11 +3,11 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Landing from "./pages/Landing";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import AuthPage from "./pages/AuthPage";
 import Jobs from "./pages/Jobs";
 import JobDetail from "./pages/JobDetail";
 import CompanyPage from "./pages/CompanyPage";
+import Companies from "./pages/Companies";
 import NotFound from "./pages/NotFound";
 
 import MyApplications from "./pages/candidate/MyApplications";
@@ -30,10 +30,11 @@ export default function App() {
         <Routes>
           {/* Public */}
           <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
+          <Route path="/companies" element={<Companies />} />
           <Route path="/companies/:id" element={<CompanyPage />} />
 
           {/* Candidate workflow */}
@@ -53,7 +54,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="footer">
-        <div className="container">Hirebase. Built with FastAPI, MySQL and React.</div>
+        <div className="container footer-inner"><span className="brand">Hirebase</span><span>Built with FastAPI, MySQL and React.</span></div>
       </footer>
     </>
   );

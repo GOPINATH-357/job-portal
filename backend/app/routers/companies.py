@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,30 @@ def _with_counts(db: Session, company: Company) -> CompanyOut:
     out = CompanyOut.model_validate(company)
     out.open_jobs = open_jobs or 0
     return out
+
+
+@router.get("", response_model=list[CompanyOut])
+def list_companies(
+    q: str | None = None,
+    location: str | None = None,
+    industry: list[str] = Query(default=[]),
+    db: Session = Depends(get_db),
+):
+    """Public company directory with optional name/location/industry filters."""
+    stmt = select(Company).order_by(Company.name)
+    if q:
+        stmt = stmt.where(Company.name.ilike(f"%{q.strip()}%"))
+    if location:
+        stmt = stmt.where(Company.location.ilike(f"%{location.strip()}%"))
+    if industry:
+        stmt = stmt.where(Company.industry.in_(industry))
+    return [_with_counts(db, c) for c in db.scalars(stmt).all()]
+
+
+@router.get("/industries", response_model=list[str])
+def list_industries(db: Session = Depends(get_db)):
+    rows = db.scalars(select(Company.industry).where(Company.industry.is_not(None)).distinct()).all()
+    return sorted(r for r in rows if r)
 
 
 @router.get("/me", response_model=CompanyOut)

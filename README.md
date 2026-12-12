@@ -159,6 +159,7 @@ Password for all: `Password@123`
 | GET/PUT | `/api/candidates/me/profile` | Candidate | View / update profile & skills |
 | POST/GET | `/api/candidates/me/resume` | Candidate | Upload / download own resume |
 | GET/PUT | `/api/companies/me` | Recruiter | View / update company profile |
+| GET | `/api/companies` · `/api/companies/industries` | Public | Company directory with search and industry filter |
 | GET | `/api/companies/{id}` · `/api/companies/{id}/jobs` | Public | Company page and open roles |
 | GET | `/api/jobs` | Public | Search: `q, skill, location, salary_min, employment_type[], work_mode[], experience, sort, page, size` |
 | GET | `/api/jobs/{id}` | Public | Job detail (+ `has_applied` when signed in as candidate) |

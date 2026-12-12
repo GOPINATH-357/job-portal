@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { SearchX, SlidersHorizontal, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { MapPin, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import api, { errorMessage } from "../api/client";
 import JobCard from "../components/JobCard";
 import Spinner from "../components/Spinner";
@@ -82,12 +82,23 @@ export default function Jobs() {
 
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>Find jobs</h1>
-          <p className="muted">{loading ? "Searching…" : `${data.total} ${data.total === 1 ? "job matches" : "jobs match"} your search`}</p>
-        </div>
-        <button className="btn btn-ghost filters-toggle" onClick={() => setShowFilters(true)}>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link> / <span>Jobs</span></nav>
+      <div className="page-banner">
+        <h1>Find your dream job</h1>
+        <p className="muted">Browse open roles, filter by what matters to you, and apply in one click.</p>
+        <form className="banner-search" onSubmit={applyText}>
+          <div className="hero-input"><Search size={17} />
+            <input value={text.q} onChange={(e) => setText({ ...text, q: e.target.value })} placeholder="Job title, company or keyword" aria-label="Keyword" />
+          </div>
+          <div className="hero-input"><MapPin size={17} />
+            <input value={text.location} onChange={(e) => setText({ ...text, location: e.target.value })} placeholder="City or Remote" aria-label="Location" />
+          </div>
+          <button className="btn btn-primary" type="submit"><Search size={16} /> Find jobs</button>
+        </form>
+      </div>
+      <div className="results-head">
+        <p className="muted">{loading ? "Searching…" : `${data.total} ${data.total === 1 ? "job" : "jobs"} found`}</p>
+        <button className="btn btn-ghost btn-sm filters-toggle" onClick={() => setShowFilters(true)}>
           <SlidersHorizontal size={16} /> Filters {activeCount > 0 && <span className="count-pill">{activeCount}</span>}
         </button>
       </div>
@@ -95,21 +106,16 @@ export default function Jobs() {
       <div className="search-layout">
         <aside className={`filters ${showFilters ? "open" : ""}`}>
           <div className="filters-head">
-            <h2>Filters</h2>
+            <h2>Filter</h2>
+            {activeCount > 0 && <button type="button" className="clear-link" onClick={clearAll}>Clear all</button>}
             <button className="icon-btn filters-close" onClick={() => setShowFilters(false)} aria-label="Close filters"><X size={20} /></button>
           </div>
           <form onSubmit={applyText} className="filter-form">
-            <label className="field"><span>Keyword</span>
-              <input value={text.q} onChange={(e) => setText({ ...text, q: e.target.value })} placeholder="Title or company" />
-            </label>
             <label className="field"><span>Skills</span>
               <input value={text.skill} onChange={(e) => setText({ ...text, skill: e.target.value })} placeholder="e.g. Python, SQL" />
               <small className="hint">Separate several skills with commas.</small>
             </label>
-            <label className="field"><span>Location</span>
-              <input value={text.location} onChange={(e) => setText({ ...text, location: e.target.value })} placeholder="City or Remote" />
-            </label>
-            <button className="btn btn-primary btn-block" type="submit">Apply filters</button>
+            <button className="btn btn-primary btn-block" type="submit">Apply skills</button>
           </form>
 
           <label className="field"><span>Minimum salary</span>
@@ -145,7 +151,6 @@ export default function Jobs() {
             </select>
           </label>
 
-          {activeCount > 0 && <button className="btn btn-ghost btn-block" onClick={clearAll}>Clear all filters</button>}
         </aside>
 
         <section>
